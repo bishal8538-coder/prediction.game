@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Ultimate Prediction Game PRO</title>
+
+<style>
+body{
+  font-family:Arial;
+  background:#111;
+  color:white;
+  text-align:center;
+  margin:0;
+}
+
+.header{
+  background:#ff3b3b;
+  padding:15px;
+  font-size:20px;
+}
+
+button{
+  padding:8px 12px;
+  margin:4px;
+  border:none;
+  border-radius:6px;
+  cursor:pointer;
+  font-weight:bold;
+}
+
+.green{background:green;color:white;}
+.red{background:red;color:white;}
+.violet{background:purple;color:white;}
+.big{background:orange;color:white;}
+.small{background:blue;color:white;}
+.amountBtn{background:#00c3ff;color:black;}
+
+.selected{outline:3px solid yellow;}
+
+#betSection{display:none;margin-top:10px;}
+
+#number{
+  font-size:70px;
+  margin:20px;
+}
+
+@keyframes spin{
+  0%{transform:rotateY(0deg);}
+  100%{transform:rotateY(360deg);}
+}
+.spin{animation:spin 1s linear infinite;}
+
+#popup{
+  position:fixed;
+  top:40%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  padding:20px 40px;
+  font-size:26px;
+  font-weight:bold;
+  border-radius:12px;
+  display:none;
+  z-index:999;
+}
+
+.winPop{background:lime;color:black;}
+.lossPop{background:red;color:white;}
+
+table{
+  width:100%;
+  margin-top:15px;
+  border-collapse:collapse;
+  background:white;
+  color:black;
+}
+
+th,td{
+  border:1px solid #ccc;
+  padding:6px;
+  font-size:12px;
+}
+
+/* TIMER WARNING */
+.blink {
+  animation: blinkAnim 0.6s infinite;
+}
+@keyframes blinkAnim {
+  0%{color:red;}
+  50%{color:white;}
+  100%{color:red;}
+}
+
+/* SHAKE */
+@keyframes shake {
+  0%{transform:translateX(0);}
+  25%{transform:translateX(-5px);}
+  50%{transform:translateX(5px);}
+  75%{transform:translateX(-5px);}
+  100%{transform:translateX(0);}
+}
+.shake{
+  animation:shake 0.4s;
+}
+
+/* FIREWORK */
+.firework{
+  position:fixed;
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  animation:explode 1s ease-out forwards;
+}
+@keyframes explode{
+  0%{transform:scale(1);opacity:1;}
+  100%{transform:scale(8);opacity:0;}
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">🔥 Ultimate Prediction Game PRO</div>
+
+<h3>Balance: ₹<span id="balance">1000.00</span></h3>
+<h3>Time: <span id="timer">30</span></h3>
+
+<h3>Select Number</h3>
+<div id="numbers"></div>
+
+<h3>Big / Small</h3>
+<button class="big" onclick="selectOption('big',this)">Big</button>
+<button class="small" onclick="selectOption('small',this)">Small</button>
+
+<h3>Color</h3>
+<button class="green" onclick="selectOption('green',this)">Green</button>
+<button class="red" onclick="selectOption('red',this)">Red</button>
+<button class="violet" onclick="selectOption('violet',this)">Violet</button>
+
+<div id="betSection">
+<h3>Select Bet Amount</h3>
+<button class="amountBtn" onclick="placeBet(1)">₹1</button>
+<button class="amountBtn" onclick="placeBet(10)">₹10</button>
+<button class="amountBtn" onclick="placeBet(100)">₹100</button>
+<br><br>
+<input type="number" id="customBet" placeholder="Custom Amount">
+<button onclick="placeCustomBet()">Bet</button>
+</div>
+
+<div id="number">-</div>
+<div id="popup"></div>
+
+<table>
+<tr>
+<th>Period</th>
+<th>Number</th>
+<th>Size</th>
+<th>Color</th>
+<th>Status</th>
+</tr>
+<tbody id="history"></tbody>
+</table>
+
+<script>
+
+let balance = localStorage.getItem("balance") ? parseFloat(localStorage.getItem("balance")) : 1000;
+let selectedOption=null;
+let betAmount=0;
+let betPlaced=false;
+let timer=30;
+let interval=null;
+let period = localStorage.getItem("period") ? parseInt(localStorage.getItem("period")) : 1000;
+let historyData = localStorage.getItem("historyData") ? JSON.parse(localStorage.getItem("historyData")) : [];
+
+document.getElementById("balance").innerText=balance.toFixed(2);
+
+const numberDiv=document.getElementById("numbers");
+
+for(let i=0;i<=9;i++){
+ let btn=document.createElement("button");
+ btn.innerText=i;
+
+ if(i==1||i==3||i==7||i==9) btn.classList.add("green");
+ else if(i==2||i==4||i==6||i==8) btn.classList.add("red");
+ else if(i==0) btn.style.background="linear-gradient(45deg,red,purple)";
+ else if(i==5) btn.style.background="linear-gradient(45deg,green,purple)";
+
+ btn.onclick=function(){selectOption(i,btn);}
+ numberDiv.appendChild(btn);
+}
+
+function selectOption(option,element){
+ if(timer<=0) return;
+ selectedOption=option;
+ document.querySelectorAll("button").forEach(b=>b.classList.remove("selected"));
+ element.classList.add("selected");
+ document.getElementById("betSection").style.display="block";
+}
+
+function placeCustomBet(){
+ let amt=parseFloat(document.getElementById("customBet").value);
+ placeBet(amt);
+}
+
+function placeBet(amount){
+ if(timer<=0 || selectedOption===null || betPlaced) return;
+ if(!amount || amount<1 || balance<amount) return;
+ betAmount=amount;
+ betPlaced=true;
+ alert("Bet Placed ₹"+amount);
+}
+
+function showPopup(message,isWin){
+ let popup=document.getElementById("popup");
+ popup.innerText=message;
+ popup.style.display="block";
+ popup.className=isWin?"winPop":"lossPop";
+ setTimeout(()=>{ popup.style.display="none"; },2000);
+}
+
+function fireworkEffect(){
+ for(let i=0;i<20;i++){
+   let fw=document.createElement("div");
+   fw.className="firework";
+   fw.style.left=Math.random()*100+"%";
+   fw.style.top=Math.random()*100+"%";
+   fw.style.background="hsl("+Math.random()*360+",100%,50%)";
+   document.body.appendChild(fw);
+   setTimeout(()=>{fw.remove();},1000);
+ }
+}
+
+function screenShake(){
+ document.body.classList.add("shake");
+ setTimeout(()=>{document.body.classList.remove("shake");},400);
+}
+
+function playTick(){
+ let audio = new Audio("https://www.soundjay.com/button/beep-07.wav");
+ audio.play();
+}
+
+function generateResult(){
+
+ let numDiv=document.getElementById("number");
+ numDiv.classList.add("spin");
+
+ setTimeout(()=>{
+
+  numDiv.classList.remove("spin");
+  let result=Math.floor(Math.random()*10);
+  numDiv.innerText=result;
+
+  let mainColor="", extraColor="", size=result>=5?"Big":"Small";
+
+  if(result==1||result==3||result==7||result==9) mainColor="Green";
+  else if(result==2||result==4||result==6||result==8) mainColor="Red";
+  else if(result==0){ mainColor="Red"; extraColor="Violet"; }
+  else if(result==5){ mainColor="Green"; extraColor="Violet"; }
+
+  let win=false, payout=0;
+
+  if(betPlaced){
+    if(selectedOption===result){ win=true; payout=betAmount*9; }
+    else if(selectedOption===mainColor.toLowerCase() || selectedOption===extraColor.toLowerCase()){ win=true; payout=betAmount*1.95; }
+    else if(selectedOption===size.toLowerCase()){ win=true; payout=betAmount*1.95; }
+
+    if(win){
+      balance+=payout;
+      fireworkEffect();
+      showPopup("🎉 WIN ₹"+payout.toFixed(2),true);
+    }else{
+      balance-=betAmount;
+      screenShake();
+      showPopup("💥 LOSS ₹"+betAmount,false);
+    }
+
+    document.getElementById("balance").innerText=balance.toFixed(2);
+    localStorage.setItem("balance",balance);
+  }
+
+  period++;
+  localStorage.setItem("period",period);
+
+  let status=betPlaced?(win?"Win":"Loss"):"No Bet";
+
+  historyData.unshift({period,number:result,size,color:mainColor+(extraColor?("/"+extraColor):""),status});
+  if(historyData.length>100) historyData.pop();
+  localStorage.setItem("historyData",JSON.stringify(historyData));
+
+  updateHistory();
+
+  betPlaced=false;
+  selectedOption=null;
+  betAmount=0;
+  document.getElementById("betSection").style.display="none";
+  document.querySelectorAll("button").forEach(b=>b.classList.remove("selected"));
+
+  resetRound();
+
+ },1500);
+}
+
+function updateHistory(){
+ let history=document.getElementById("history");
+ history.innerHTML="";
+ historyData.forEach(item=>{
+  let colorStyle="";
+  if(item.color.includes("Green")) colorStyle="background:green;color:white;";
+  if(item.color.includes("Red")) colorStyle="background:red;color:white;";
+  if(item.color.includes("Violet")) colorStyle="background:purple;color:white;";
+  history.innerHTML+=
+  "<tr><td>"+item.period+"</td><td>"+item.number+"</td><td>"+item.size+"</td><td style='"+colorStyle+"'>"+item.color+"</td><td>"+item.status+"</td></tr>";
+ });
+}
+
+function startTimer(){
+ clearInterval(interval);
+ interval=setInterval(()=>{
+   timer--;
+   let t=document.getElementById("timer");
+   t.innerText=timer;
+
+   if(timer<=5 && timer>0){
+     t.classList.add("blink");
+     playTick();
+   }else{
+     t.classList.remove("blink");
+   }
+
+   if(timer===0){
+     clearInterval(interval);
+     generateResult();
+   }
+
+ },1000);
+}
+
+function resetRound(){
+ timer=30;
+ document.getElementById("timer").innerText=timer;
+ startTimer();
+}
+
+updateHistory();
+startTimer();
+
+</script>
+
+</body>
+</html>
